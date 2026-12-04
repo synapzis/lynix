@@ -94,12 +94,50 @@ pub fn fetch_releases() -> Result<Vec<GithubRelease>> {
     Ok(rels)
 }
 
+fn host_arch_token() -> &'static str {
+    match std::env::consts::ARCH {
+        "x86_64" | "amd64" => "x86_64",
+        "aarch64" | "arm64" => "aarch64",
+        other => other,
+    }
+}
+
 fn pick_tarball_asset(release: &GithubRelease) -> Result<&GithubAsset> {
-    release
+    let arch = host_arch_token();
+    let arch_l = arch.to_ascii_lowercase();
+
+    // Prefer exact arch match (GE releases name assets like GE-ProtonX-Y-x86_64.tar.gz).
+    if let Some(asset) = release.assets.iter().find(|a| {
+        let name = a.name.to_ascii_lowercase();
+        name.ends_with(".tar.gz") && name.contains("ge-proton") && name.contains(&arch_l)
+    }) {
+        return Ok(asset);
+    }
+
+    // Fallback for older naming schemes: only when there is a single unambiguous tarball.
+    let tarballs: Vec<&GithubAsset> = release
         .assets
         .iter()
-        .find(|a| a.name.ends_with(".tar.gz") && a.name.contains("GE-Proton"))
-        .ok_or_else(|| LynixError::Archive("No GE-Proton .tar.gz asset found in release".into()))
+        .filter(|a| {
+            let name = a.name.to_ascii_lowercase();
+            name.ends_with(".tar.gz") && name.contains("ge-proton")
+        })
+        .collect();
+
+    if tarballs.len() == 1 {
+        return Ok(tarballs[0]);
+    }
+
+    Err(LynixError::Archive(format!(
+        "No GE-Proton .tar.gz asset found for arch '{}' in release {} (found: {})",
+        arch,
+        release.tag_name,
+        if tarballs.is_empty() {
+            "none".to_string()
+        } else {
+            tarballs.iter().map(|a| a.name.as_str()).collect::<Vec<_>>().join(", ")
+        }
+    )))
 }
 
 pub fn install_release(release: &GithubRelease) -> Result<InstalledProton> {
