@@ -1,0 +1,16 @@
+[package]
+name = "lynix-gui"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+authors.workspace = true
+
+[dependencies]
+serde.workspace = true
+serde_json.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+lynix-core = { path = "../lynix-core" }
+iced = { version = "0.13", features = ["tokio", "svg", "image"] }
+rfd = "0.15"
+tokio = { version = "1", features = ["rt", "rt-multi-thread"] }

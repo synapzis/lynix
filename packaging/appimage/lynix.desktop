@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Lynix
+Comment=Run Windows apps on Linux with GE-Proton
+Exec=lynix-gui
+Icon=lynix
+Terminal=false
+Categories=Game;Utility;
+StartupWMClass=lynix
